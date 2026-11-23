@@ -1,0 +1,188 @@
+﻿Issue Id,Issue Type,Summary,Description,Priority,Labels,Story Points,Sprint,Parent
+1,Epic,Nền tảng kỹ thuật,,Medium,,,,
+2,Epic,E1 Tài khoản (HR-1),,Medium,,,,
+3,Epic,E2 Xem thông tin (HR-2),,Medium,,,,
+4,Epic,E3 Đặt lịch (HR-3),,Medium,,,,
+5,Epic,E4 Lịch của tôi (HR-4),,Medium,,,,
+6,Epic,E5 Feedback (HR-5),,Medium,,,,
+7,Epic,E6 Sản phẩm (HR-6),,Medium,,,,
+8,Epic,E7 Khoảng trống code so với AC,,Medium,,,,
+9,Task,"TS-01 Cấu trúc dự án React + Express, layout chung (repo đã có, rà soát)","Làm chính: TL, BE | Phối hợp: OPS",High,Must,3,SAMS Sprint 1,1
+10,Task,"TS-02 Lược đồ MySQL và dữ liệu mẫu (schema.sql đã có, rà soát và thêm migration)","Làm chính: BE | Phối hợp: TL, BA, PO",High,Must,5,SAMS Sprint 1,1
+11,Story,US-01 Đăng ký tài khoản,"Là khách vãng lai, tôi muốn đăng ký tài khoản bằng họ tên, email, số điện thoại và mật khẩu, để đặt lịch và xem lịch của mình.
+
+Làm chính: BE, FE | Phối hợp: BA, UX, QA
+
+Acceptance Criteria:
+- AC-01.1: Given Khách ở trang Đăng ký; When Nhập họ tên, email chưa dùng, số điện thoại và mật khẩu hợp lệ, tick đồng ý, bấm Đăng ký; Then Tài khoản được tạo, mật khẩu lưu dạng băm, chuyển sang trang Đăng nhập kèm thông báo ""Đăng ký thành công"" [UI, INT]
+- AC-01.2: Given Đã có tài khoản dùng email A; When Đăng ký thêm với email A (không phân biệt hoa thường); Then Báo ""Email đã được sử dụng"", không tạo tài khoản, giữ lại các trường đã nhập trừ mật khẩu [UI, INT]
+- AC-01.3: Given Khách ở trang Đăng ký; When Mật khẩu dưới 8 ký tự hoặc thiếu chữ hoặc thiếu số, hoặc số điện thoại sai định dạng, hoặc mật khẩu nhập lại không khớp; Then Hiển thị lỗi cạnh đúng trường, không tạo tài khoản [UI]
+- AC-01.4: Given Khách ở trang Đăng ký; When Bấm Đăng ký khi chưa tick đồng ý xử lý dữ liệu cá nhân; Then Bị chặn, hiển thị yêu cầu đồng ý (BR-13) [UI]",High,Must_HR-1,3,SAMS Sprint 1,2
+12,Story,"US-02 Đăng nhập, đăng xuất","Là khách hàng có tài khoản, tôi muốn đăng nhập và đăng xuất, để sử dụng chức năng dành riêng cho tài khoản của tôi.
+
+Làm chính: BE, FE | Phối hợp: QA
+
+Acceptance Criteria:
+- AC-02.1: Given Có tài khoản hợp lệ; When Nhập đúng email và mật khẩu; Then Đăng nhập thành công, header hiển thị tên người dùng, quay lại trang đang xem trước đó hoặc trang chủ [UI]
+- AC-02.2: Given Khách ở trang Đăng nhập; When Nhập sai email hoặc sai mật khẩu; Then Thông báo chung ""Email hoặc mật khẩu không đúng"", không nói rõ cái nào sai, không đăng nhập [UI, SEC]
+- AC-02.3: Given Một tài khoản đã đăng nhập sai 5 lần liên tiếp; When Thử đăng nhập lần thứ 6 trong vòng 5 phút; Then Tài khoản bị khóa tạm 5 phút kèm thông báo, kể cả khi nhập đúng mật khẩu [INT, SEC]
+- AC-02.4: Given Đang đăng nhập; When Bấm Đăng xuất; Then Phiên kết thúc, về trang chủ; dùng nút Back vào trang cá nhân thì bị yêu cầu đăng nhập [UI, SEC]",High,Must_HR-1,2,SAMS Sprint 1,2
+13,Story,US-03 Kiểm soát truy cập dữ liệu cá nhân,"Là khách hàng, tôi muốn chỉ mình tôi xem được lịch và feedback của tôi, để thông tin cá nhân được bảo vệ.
+
+Làm chính: TL, BE | Phối hợp: QA
+
+Acceptance Criteria:
+- AC-03.1: Given Khách chưa đăng nhập; When Truy cập trang Đặt lịch hoặc Lịch của tôi; Then Chuyển sang trang Đăng nhập; đăng nhập xong quay lại đúng trang đó [UI, SEC]
+- AC-03.2: Given Khách hàng A đã đăng nhập, lịch #X thuộc khách hàng B; When A đổi ID trên URL để mở lịch #X; Then Trả về 404, không lộ bất kỳ dữ liệu của B [SEC]
+- AC-03.3: Given Khách hàng đã đăng nhập; When Gửi form POST thiếu anti-forgery token; Then Yêu cầu bị từ chối (HTTP 400), không thay đổi dữ liệu [SEC]",High,Must_HR-1_NFR-2,2,SAMS Sprint 1,2
+14,Story,US-04 Xem danh sách salon/spa,"Là khách, tôi muốn xem danh sách salon/spa, để chọn nơi phù hợp.
+
+Làm chính: FE, BE | Phối hợp: UX
+
+Acceptance Criteria:
+- AC-04.1: Given Có ít nhất 1 salon, người xem chưa đăng nhập; When Mở trang Salon; Then Thấy các thẻ salon gồm ảnh, tên, địa chỉ, giờ mở cửa, nút Xem chi tiết; sắp theo tên A–Z [UI]
+- AC-04.2: Given Không có salon nào; When Mở trang Salon; Then Hiển thị ""Chưa có salon nào"", không lỗi, không trang trống [UI]
+- AC-04.3: Given Có hơn 12 salon; When Mở trang Salon; Then Hiển thị 12 salon mỗi trang và điều hướng phân trang hoạt động [UI]",High,Must_HR-2,2,SAMS Sprint 1,3
+15,Story,US-05 Xem chi tiết salon/spa,"Là khách, tôi muốn xem chi tiết một salon, để biết địa chỉ, giờ làm việc và dịch vụ trước khi đặt lịch.
+
+Làm chính: FE, BE | Phối hợp: UX
+
+Acceptance Criteria:
+- AC-05.1: Given Salon tồn tại; When Bấm Xem chi tiết; Then Thấy tên, địa chỉ, số điện thoại, giờ mở/đóng cửa, mô tả, ảnh, khu Dịch vụ, khu Beautician và nút Đặt lịch [UI]
+- AC-05.2: Given ID salon không tồn tại; When Mở URL chi tiết với ID đó; Then Hiển thị trang 404 thân thiện, có liên kết về danh sách salon [UI]",High,Must_HR-2,2,SAMS Sprint 1,3
+16,Story,US-06 Xem dịch vụ của salon,"Là khách, tôi muốn xem dịch vụ của salon kèm giá và thời lượng, để biết mình sẽ chọn gì và tốn bao lâu.
+
+Làm chính: FE, BE | Phối hợp: UX, PO
+
+Acceptance Criteria:
+- AC-06.1: Given Salon có dịch vụ; When Mở khu Dịch vụ của salon; Then Mỗi dịch vụ hiển thị tên, mô tả ngắn, giá dạng 1.200.000 ₫, thời lượng tính bằng phút; chỉ gồm dịch vụ của salon đó [UI]
+- AC-06.2: Given Salon có dịch vụ thuộc nhiều nhóm; When Mở khu Dịch vụ; Then Dịch vụ được gom dưới tiêu đề từng nhóm [UI]
+- AC-06.3: Given Salon chưa có dịch vụ; When Mở chi tiết salon; Then Hiển thị ""Salon chưa có dịch vụ"" và nút Đặt lịch bị vô hiệu [UI]",High,Must_HR-2,3,SAMS Sprint 1,3
+17,Story,US-07 Xem beautician/consultant,"Là khách, tôi muốn xem danh sách và hồ sơ beautician, để chọn người phù hợp.
+
+Làm chính: FE, BE | Phối hợp: UX
+
+Acceptance Criteria:
+- AC-07.1: Given Salon có beautician; When Mở khu Beautician; Then Thấy ảnh, họ tên, chuyên môn, mô tả ngắn; chỉ beautician của salon đó [UI]
+- AC-07.2: Given Đang xem danh sách beautician; When Bấm một beautician; Then Thấy tiểu sử và danh sách dịch vụ người đó thực hiện [UI]
+- AC-07.3: Given Salon chưa có beautician; When Mở chi tiết salon; Then Hiển thị ""Chưa có beautician"" [UI]",High,Must_HR-2,2,SAMS Sprint 1,3
+18,Story,US-09 Chọn nhiều dịch vụ,"Là khách hàng đã đăng nhập, tôi muốn chọn nhiều dịch vụ trong một lần đặt, để làm xong cùng một lượt đến salon.
+
+Làm chính: FE, BE | Phối hợp: UX
+
+Acceptance Criteria:
+- AC-09.1: Given Khách hàng ở Bước 1 của một salon; When Tick từ 2 dịch vụ trở lên; Then Khung tạm tính hiển thị ngay tổng tiền và tổng thời lượng bằng tổng các dịch vụ đã chọn [UI]
+- AC-09.2: Given Chưa chọn dịch vụ nào; When Bấm Tiếp tục; Then Bị chặn, báo ""Chọn ít nhất 1 dịch vụ"" [UI]
+- AC-09.3: Given Đã chọn dịch vụ của salon A; When Đổi sang đặt lịch ở salon B; Then Lựa chọn dịch vụ cũ bị xóa và có cảnh báo, vì dịch vụ thuộc từng salon (BR-04) [UI]",High,Must_HR-3,3,SAMS Sprint 2,4
+19,Story,US-10 Chọn beautician,"Là khách hàng, tôi muốn chọn beautician tôi tin tưởng hoặc để hệ thống xếp người bất kỳ còn trống, để được phục vụ đúng người hoặc đúng giờ.
+
+Làm chính: BE, FE | Phối hợp: BA
+
+Acceptance Criteria:
+- AC-10.1: Given Đã chọn dịch vụ; When Vào Bước 2; Then Chỉ liệt kê beautician làm được TẤT CẢ dịch vụ đã chọn, cộng lựa chọn ""Bất kỳ beautician còn trống"" (BR-06) [UI, INT]
+- AC-10.2: Given Không beautician nào làm đủ các dịch vụ đã chọn; When Vào Bước 2; Then Thông báo và gợi ý bỏ bớt dịch vụ, không cho Tiếp tục [UI]
+- AC-10.3: Given Khách chọn ""Bất kỳ""; When Ở Bước 4 xác nhận; Then Hệ thống gán beautician đủ điều kiện, rảnh, đứng đầu theo tên A–Z; màn tóm tắt hiển thị tên người được gán [INT]",High,Must_HR-3,3,SAMS Sprint 2,4
+20,Story,US-11 Chọn ngày và khung giờ còn trống,"Là khách hàng, tôi muốn chọn ngày và giờ còn trống, để đặt đúng thời điểm tôi rảnh.
+
+Làm chính: BE, FE | Phối hợp: TL, UX
+
+Acceptance Criteria:
+- AC-11.1: Given Đã chọn dịch vụ và beautician; When Chọn một ngày; Then Liệt kê các khung 30 phút mà giờ bắt đầu cộng tổng thời lượng không vượt giờ đóng cửa và beautician không bận [UI, INT]
+- AC-11.2: Given Hôm nay là ngày D; When Xem khung giờ ngày D và ngày D+31; Then Khung trước ""giờ hiện tại + 2 giờ"" không chọn được; ngày quá 30 ngày không chọn được (BR-08) [UI, INT]
+- AC-11.3: Given Một khung đã có lịch của beautician; When Xem danh sách khung; Then Khung đó hiển thị mờ và không chọn được [UI]
+- AC-11.4: Given Ngày đã kín hoàn toàn; When Chọn ngày đó; Then Hiển thị ""Ngày này đã kín lịch"", không cho Tiếp tục [UI]",High,Must_HR-3,5,SAMS Sprint 2,4
+21,Story,US-12 Xem tóm tắt và xác nhận đặt lịch,"Là khách hàng, tôi muốn xem lại toàn bộ lựa chọn trước khi xác nhận và nhận mã đặt lịch, để chắc chắn lịch đã được ghi nhận.
+
+Làm chính: BE, FE | Phối hợp: QA
+
+Acceptance Criteria:
+- AC-12.1: Given Đã chọn đủ salon, dịch vụ, beautician, ngày giờ; When Vào Bước 4; Then Thấy salon, từng dịch vụ và giá, beautician, giờ bắt đầu–kết thúc, tổng tiền, tổng thời lượng [UI]
+- AC-12.2: Given Ở màn tóm tắt hợp lệ; When Bấm Xác nhận; Then Lịch được lưu với giá và thời lượng tại thời điểm đặt (BR-05); trang thành công có mã đặt lịch duy nhất; lịch có trong Lịch của tôi [UI, INT]
+- AC-12.3: Given Ở màn tóm tắt; When Bấm Xác nhận hai lần liên tiếp hoặc nhấn F5 sau khi gửi; Then Chỉ tạo 1 lịch [INT]
+- AC-12.4: Given Phiên đăng nhập hết hạn; When Bấm Xác nhận; Then Không tạo lịch, yêu cầu đăng nhập lại [UI, SEC]",High,Must_HR-3,3,SAMS Sprint 2,4
+22,Story,US-13 Chặn đặt trùng lịch beautician,"Là chủ salon, tôi muốn hệ thống không cho hai khách đặt cùng một beautician cùng một lúc, để không xảy ra xếp lịch chồng nhau.
+
+Làm chính: TL, BE | Phối hợp: QA
+
+Acceptance Criteria:
+- AC-13.1: Given Beautician X có lịch 10:00–11:00; When Khách khác xác nhận đặt X lúc 10:30; Then Bị từ chối, báo ""Khung giờ vừa được đặt, vui lòng chọn giờ khác"" [INT]
+- AC-13.2: Given Beautician X có lịch 10:00–11:00; When Đặt X lúc 11:00; Then Thành công, vì khoảng \[bắt đầu, kết thúc) không chồng lấn (BR-09) [INT]
+- AC-13.3: Given Hai khách cùng chọn một khung của cùng một beautician; When Cả hai bấm Xác nhận gần như đồng thời; Then Chỉ 1 lịch được tạo, người còn lại nhận thông báo như AC-13.1 (kiểm tra trong giao dịch CSDL) [INT]
+- AC-13.4: Given Khách chọn ""Bất kỳ"" và beautician đứng đầu đang bận; When Xác nhận đặt; Then Gán beautician rảnh đủ điều kiện kế tiếp; nếu không ai rảnh thì báo hết chỗ [INT]",High,Must_HR-3,5,SAMS Sprint 2,4
+23,Story,US-14 Xem danh sách lịch đã đặt,"Là khách hàng, tôi muốn xem danh sách lịch mình đã đặt, để nhớ giờ đến và xem lại lịch sử.
+
+Làm chính: FE, BE | Phối hợp: QA
+
+Acceptance Criteria:
+- AC-14.1: Given Khách hàng có nhiều lịch; When Mở Lịch của tôi; Then Thấy mã, salon, ngày giờ, tổng tiền, trạng thái; ""Sắp tới"" ở trên theo thời gian tăng dần, ""Đã sử dụng"" ở dưới, mới nhất trước [UI]
+- AC-14.2: Given Khách hàng chưa có lịch; When Mở Lịch của tôi; Then Hiển thị ""Bạn chưa có lịch hẹn"" và nút Đặt lịch [UI]
+- AC-14.3: Given Có lịch của nhiều khách hàng trong hệ thống; When Mỗi khách mở Lịch của tôi; Then Mỗi người chỉ thấy lịch của chính mình (NFR-2) [INT, SEC]
+- AC-14.4: Given Lịch có giờ kết thúc đã qua; When Mở Lịch của tôi; Then Lịch có nhãn ""Đã sử dụng"", lịch chưa qua có nhãn ""Sắp tới"" (BR-10) [INT]",High,Must_HR-4,3,SAMS Sprint 3,5
+24,Story,US-15 Xem chi tiết lịch đã đặt,"Là khách hàng, tôi muốn xem chi tiết một lịch đã đặt, để biết chính xác dịch vụ, người làm và địa chỉ.
+
+Làm chính: FE, BE | Phối hợp: QA
+
+Acceptance Criteria:
+- AC-15.1: Given Khách hàng có một lịch; When Bấm vào lịch đó; Then Thấy mã, salon (địa chỉ, số điện thoại), từng dịch vụ và giá, beautician, giờ bắt đầu–kết thúc, tổng tiền, trạng thái, ngày tạo [UI]
+- AC-15.2: Given Lịch thuộc người khác hoặc không tồn tại; When Mở URL chi tiết; Then Trả về 404 (cùng cơ chế với AC-03.2) [SEC]
+- AC-15.3: Given Lịch đã sử dụng, chưa có feedback; When Mở chi tiết lịch; Then Hiển thị nút Gửi đánh giá (nút này xuất hiện từ Sprint 4; trước đó ẩn) [UI]",High,Must_HR-4,2,SAMS Sprint 3,5
+25,Task,"TS-03 Triển khai bản demo lên web (Vercel + Render + MySQL cloud), chuẩn bị demo M4","Làm chính: OPS | Phối hợp: BE, PM",High,Must,3,SAMS Sprint 3,1
+26,Story,"US-08 Tìm kiếm và lọc salon, dịch vụ","Là khách, tôi muốn tìm theo từ khóa và lọc theo nhóm dịch vụ, để nhanh chóng thấy đúng thứ tôi cần.
+
+Làm chính: FE | Phối hợp: BE
+
+Acceptance Criteria:
+- AC-08.1: Given Đang ở trang Salon; When Nhập từ khóa vào ô tìm kiếm; Then Chỉ hiển thị salon có tên hoặc địa chỉ chứa từ khóa, không phân biệt hoa thường [UI]
+- AC-08.2: Given Đang ở khu Dịch vụ; When Chọn một nhóm hoặc nhập từ khóa; sau đó bấm Xóa bộ lọc; Then Lọc đúng theo điều kiện; Xóa bộ lọc khôi phục đầy đủ danh sách [UI]
+- AC-08.3: Given Từ khóa không khớp mục nào; When Thực hiện tìm kiếm; Then Hiển thị ""Không tìm thấy kết quả phù hợp"" [UI]",Medium,Should_HR-2,2,SAMS Sprint 3,3
+27,Story,US-16 Gửi feedback cho lịch đã sử dụng,"Là khách hàng, tôi muốn chấm điểm và nhận xét sau khi dùng dịch vụ, để salon biết mức độ hài lòng của tôi.
+
+Làm chính: BE, FE | Phối hợp: BA, QA
+
+Acceptance Criteria:
+- AC-16.1: Given Lịch của mình ở trạng thái ""Đã sử dụng"", chưa có feedback; When Chọn 1–5 sao, nhập nhận xét không quá 500 ký tự, bấm Gửi; Then Feedback được lưu gắn với lịch và người gửi; hiển thị ""Cảm ơn bạn đã đánh giá"" [UI, INT]
+- AC-16.2: Given Lịch ở trạng thái ""Sắp tới""; When Mở chi tiết lịch hoặc gõ thẳng URL gửi feedback; Then Không có nút Gửi; truy cập URL trực tiếp bị từ chối [UI, SEC]
+- AC-16.3: Given Lịch đã có feedback; When Gửi thêm feedback lần hai; Then Bị từ chối, chỉ giữ feedback đầu tiên (BR-11) [INT]
+- AC-16.4: Given Đang ở form feedback; When Không chọn điểm, hoặc nhận xét dài hơn 500 ký tự; Then Hiển thị lỗi, không lưu [UI]
+- AC-16.5: Given Lịch thuộc khách hàng khác; When Gửi feedback cho lịch đó; Then Bị từ chối, không lưu (NFR-2) [SEC]",Medium,Should_HR-5,5,SAMS Sprint 4,6
+28,Story,US-17 Xem lại feedback đã gửi,"Là khách hàng, tôi muốn xem lại đánh giá đã gửi, để biết mình đã gửi gì.
+
+Làm chính: FE | Phối hợp: BE
+
+Acceptance Criteria:
+- AC-17.1: Given Đã gửi feedback cho một lịch; When Mở chi tiết lịch đó; Then Thấy điểm, nhận xét và ngày gửi [UI]
+- AC-17.2: Given Lịch đã sử dụng, chưa gửi feedback; When Mở chi tiết lịch đó; Then Thấy nút Gửi đánh giá thay cho nội dung feedback [UI]",Low,Could_HR-5,2,SAMS Sprint 4,6
+29,Task,TS-04 Sửa lỗi sau Code Review và System Testing,"Làm chính: BE, FE | Phối hợp: TL, QA",High,Must,3,SAMS Sprint 4,1
+30,Story,US-18 Mua sản phẩm làm đẹp online,"Là khách hàng, tôi muốn mua sản phẩm làm đẹp online, để không phải đến salon mua trực tiếp.
+
+Làm chính: — | Phối hợp: Cần Change Request",Low,Could_HR-6,,,7
+31,Task,"GAP-01 Mật khẩu chỉ cần ≥ 6 ký tự; yêu cầu là ≥ 8, có chữ và số","AC/BR liên quan: BR-01, AC-01.3
+Trạng thái: Mở",High,gap,,,8
+32,Task,GAP-02 Chưa khóa tài khoản sau 5 lần đăng nhập sai (thêm giới hạn lần thử),"AC/BR liên quan: AC-02.3, NFR-2
+Trạng thái: Mở",High,gap,,,8
+33,Task,GAP-03 Chưa có ô đồng ý xử lý dữ liệu cá nhân và cột lưu thời điểm đồng ý,"AC/BR liên quan: BR-13, AC-01.4, NFR-5
+Trạng thái: Mở",High,gap,,,8
+34,Task,"GAP-04 Chưa kiểm số điện thoại 10 số, bắt đầu bằng 0","AC/BR liên quan: BR-02, AC-01.3
+Trạng thái: Mở",High,gap,,,8
+35,Task,"GAP-05 Beautician là tuỳ chọn; chưa có ""bất kỳ beautician"" tự gán; chưa có bảng beautician–dịch vụ nên chưa lọc beautician làm được mọi dịch vụ đã chọn","AC/BR liên quan: BR-06, AC-10.1, AC-10.3
+Trạng thái: Mở",High,gap,,,8
+36,Task,GAP-06 Khi không chọn beautician thì không kiểm trùng lịch,"AC/BR liên quan: BR-09, AC-13.4
+Trạng thái: Mở",High,gap,,,8
+37,Task,"GAP-07 Chưa giới hạn đặt trước tối thiểu 2 giờ, tối đa 30 ngày; khung giờ 30 phút","AC/BR liên quan: BR-07, BR-08, AC-11.2
+Trạng thái: Mở",High,gap,,,8
+38,Task,GAP-08 Chưa chặn bấm Xác nhận hai lần,"AC/BR liên quan: AC-12.3
+Trạng thái: Mở",High,gap,,,8
+39,Task,"GAP-09 Trạng thái lịch đổi bằng SQL; cần suy ra ""Sắp tới/Đã sử dụng"" từ giờ kết thúc và cho phép feedback khi đã qua giờ","AC/BR liên quan: BR-10, BR-11, AC-14.4, AC-16.1, AC-16.2
+Trạng thái: Mở",High,gap,,,8
+40,Task,"GAP-10 Feedback: kiểm 1 feedback mỗi lịch, nhận xét ≤ 500 ký tự, đúng chủ lịch","AC/BR liên quan: BR-11, AC-16.3–16.5
+Trạng thái: Cần kiểm",Medium,gap,,,8
+41,Task,GAP-11 Chưa có tìm kiếm/lọc và phân trang 12 salon,"AC/BR liên quan: US-08, AC-04.3, AC-08.x
+Trạng thái: Mở",Medium,gap,,,8
+42,Task,GAP-12 Đã có chức năng Hủy lịch nhưng Charter không có (ngoài phạm vi). Giữ lại cần PM ghi nhận hoặc Change Request,"AC/BR liên quan: Charter §4.2
+Trạng thái: Chờ PM",Medium,gap,,,8
+43,Task,"GAP-13 Chưa thấy helmet, giới hạn kích thước body; JWT sống 7 ngày","AC/BR liên quan: NFR-2
+Trạng thái: Cần kiểm",Medium,gap,,,8
+44,Task,GAP-14 Đổi stack so với Charter C3 (ASP.NET/C#),"AC/BR liên quan: Charter C3
+Trạng thái: Chờ Sponsor",Medium,gap,,,8
+45,Task,"GAP-15 Deploy: Vercel chỉ chứa frontend; API cần Render, DB cần TiDB/Aiven; đặt VITE_API_URL, CLIENT_ORIGIN, DB_SSL","AC/BR liên quan: NFR-3
+Trạng thái: Cần kiểm",High,gap,,,8
