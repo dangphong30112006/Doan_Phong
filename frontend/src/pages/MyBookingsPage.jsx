@@ -65,7 +65,16 @@ export default function MyBookingsPage() {
         const res = await api.get('/bookings/my')
         if (res.data?.length) setBookings(res.data)
       } catch {
-        // use mock
+        try {
+          const stored = JSON.parse(localStorage.getItem('sams_my_bookings') || '[]')
+          if (stored.length) {
+            setBookings([...stored, ...MOCK_BOOKINGS])
+          } else {
+            setBookings(MOCK_BOOKINGS)
+          }
+        } catch {
+          setBookings(MOCK_BOOKINGS)
+        }
       } finally {
         setLoading(false)
       }
