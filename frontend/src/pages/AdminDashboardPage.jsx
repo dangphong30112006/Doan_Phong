@@ -2,14 +2,16 @@ import { useState, useEffect, useRef, useMemo } from 'react'
 import {
   ShieldCheck, Calendar, Clock, CheckCircle2, XCircle, Trash2,
   Search, RefreshCw, Users, DollarSign, Sparkles, Phone, Mail,
-  MapPin, Star, AlertTriangle, Check, Filter, Ban
+  MapPin, Star, AlertTriangle, Check, Filter, Ban, Building2
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import api, { isApiConfigured } from '../services/api'
+import AdminSalonManager from '../components/AdminSalonManager'
 import {
   BOOKING_STATUS_MAP,
   formatPrice,
   getDemoBookings,
+  getDemoSalons,
   updateDemoBookingStatus,
   deleteDemoBooking,
 } from '../utils/demoStore'
@@ -65,10 +67,11 @@ const REJECT_PRESETS = [
 
 export default function AdminDashboardPage() {
   const [bookings, setBookings]       = useState([])
+  const [salons, setSalons]           = useState([])
   const [users, setUsers]             = useState([])
   const [loading, setLoading]         = useState(true)
   const [isDemoMode, setIsDemoMode]   = useState(!isApiConfigured)
-  const [activeTab, setActiveTab]     = useState('bookings') // 'bookings' | 'users'
+  const [activeTab, setActiveTab]     = useState('bookings') // 'bookings' | 'salons' | 'users'
   const [statusFilter, setStatusFilter] = useState('all')
   const [searchQuery, setSearchQuery]   = useState('')
   const [dateFilter, setDateFilter]     = useState('')
@@ -82,17 +85,20 @@ export default function AdminDashboardPage() {
   const loadData = async () => {
     setLoading(true)
     try {
-      const [bookingsRes, usersRes] = await Promise.all([
+      const [bookingsRes, salonsRes, usersRes] = await Promise.all([
         api.get('/admin/bookings'),
+        api.get('/admin/salons').catch(() => ({ data: [] })),
         api.get('/admin/users').catch(() => ({ data: [] })),
       ])
       setBookings(bookingsRes.data || [])
+      setSalons(salonsRes.data || [])
       setUsers(usersRes.data || [])
       setIsDemoMode(false)
     } catch (err) {
       if (!err.response) {
         // Backend chưa kết nối -> dùng demoStore đồng bộ localStorage
         setBookings(getDemoBookings())
+        setSalons(getDemoSalons())
         setIsDemoMode(true)
       } else {
         toast.error(err.response.data?.message || 'Không thể tải dữ liệu quản trị')
@@ -313,7 +319,7 @@ export default function AdminDashboardPage() {
         </div>
 
         {/* Main view switcher */}
-        <div className="flex gap-2 mb-6">
+        <div className="flex flex-wrap gap-2 mb-6">
           <button
             onClick={() => setActiveTab('bookings')}
             className={`px-5 py-2.5 rounded-xl text-sm font-medium transition-all flex items-center gap-2 ${
@@ -322,6 +328,16 @@ export default function AdminDashboardPage() {
           >
             <span className="relative z-10 flex items-center gap-2">
               <Calendar className="w-4 h-4" /> Danh sách lịch hẹn ({bookings.length})
+            </span>
+          </button>
+          <button
+            onClick={() => setActiveTab('salons')}
+            className={`px-5 py-2.5 rounded-xl text-sm font-medium transition-all flex items-center gap-2 ${
+              activeTab === 'salons' ? 'btn-neon py-2.5 px-5' : 'glass text-white/60 hover:text-white'
+            }`}
+          >
+            <span className="relative z-10 flex items-center gap-2">
+              <Building2 className="w-4 h-4" /> Quản lý Salon & Ảnh ({salons.length})
             </span>
           </button>
           <button
@@ -578,6 +594,15 @@ export default function AdminDashboardPage() {
               </div>
             )}
           </div>
+        )}
+
+        {/* TAB 3: Salons & Services Management */}
+        {activeTab === 'salons' && (
+          <AdminSalonManager
+            salons={salons}
+            setSalons={setSalons}
+            isDemoMode={isDemoMode}
+          />
         )}
       </div>
 

@@ -5,7 +5,7 @@ export const DEMO_SALONS = [
     id: 1,
     name: 'Bella Beauty Salon',
     address: '123 Nguyễn Huệ, Q.1, TP.HCM',
-    phone: '0901111111',
+    phone: '0348482495',
     rating: 4.9,
     reviews: 328,
     services: 10,
@@ -34,7 +34,7 @@ export const DEMO_SALONS = [
     id: 2,
     name: 'Luxe Hair Studio',
     address: '45 Lê Lợi, Q.1, TP.HCM',
-    phone: '0902222222',
+    phone: '0348482495',
     rating: 4.8,
     reviews: 215,
     services: 9,
@@ -62,7 +62,7 @@ export const DEMO_SALONS = [
     id: 3,
     name: 'Phan Thiet Spa & Beauty',
     address: '78 Trần Phú, Phan Thiết, Bình Thuận',
-    phone: '0903333333',
+    phone: '0348482495',
     rating: 4.7,
     reviews: 189,
     services: 9,
@@ -218,4 +218,25 @@ export function addDemoFeedback(id, rating, comment) {
   )
   localStorage.setItem(DEMO_BOOKINGS_KEY, JSON.stringify(next))
   return next
+}
+
+const DEMO_SALONS_KEY = 'sams_demo_salons'
+
+export function getDemoSalons() {
+  try {
+    const raw = localStorage.getItem(DEMO_SALONS_KEY)
+    if (!raw) {
+      localStorage.setItem(DEMO_SALONS_KEY, JSON.stringify(DEMO_SALONS))
+      return DEMO_SALONS
+    }
+    const parsed = JSON.parse(raw)
+    return Array.isArray(parsed) && parsed.length ? parsed : DEMO_SALONS
+  } catch {
+    return DEMO_SALONS
+  }
+}
+
+export function saveDemoSalons(salons) {
+  localStorage.setItem(DEMO_SALONS_KEY, JSON.stringify(salons))
+  return salons
 }

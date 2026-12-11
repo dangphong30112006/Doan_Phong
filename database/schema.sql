@@ -108,9 +108,9 @@ CREATE TABLE IF NOT EXISTS feedbacks (
 -- ============================================================
 
 INSERT IGNORE INTO salons (id, name, address, phone, description, image_url, rating, review_count) VALUES
-  (1, 'Bella Beauty Salon',     '123 Nguyễn Huệ, Q.1, TP.HCM',         '0901111111', 'Salon cao cấp, 10 năm kinh nghiệm.', 'https://images.unsplash.com/photo-1560066984-138dadb4c035?w=800', 4.9, 328),
-  (2, 'Luxe Hair Studio',       '45 Lê Lợi, Q.1, TP.HCM',              '0902222222', 'Chuyên gia tóc người Hàn.',         'https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?w=800', 4.8, 215),
-  (3, 'Phan Thiet Spa & Beauty','78 Trần Phú, Phan Thiết, Bình Thuận', '0903333333', 'Spa thư giãn ven biển.',            'https://images.unsplash.com/photo-1540555700478-4be289fbecef?w=800', 4.7, 189);
+  (1, 'Bella Beauty Salon',     '123 Nguyễn Huệ, Q.1, TP.HCM',         '0348482495', 'Salon cao cấp, 10 năm kinh nghiệm.', 'https://images.unsplash.com/photo-1560066984-138dadb4c035?w=800', 4.9, 328),
+  (2, 'Luxe Hair Studio',       '45 Lê Lợi, Q.1, TP.HCM',              '0348482495', 'Chuyên gia tóc người Hàn.',         'https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?w=800', 4.8, 215),
+  (3, 'Phan Thiet Spa & Beauty','78 Trần Phú, Phan Thiết, Bình Thuận', '0348482495', 'Spa thư giãn ven biển.',            'https://images.unsplash.com/photo-1540555700478-4be289fbecef?w=800', 4.7, 189);
 
 -- Services salon 1 (ids 1..10)
 INSERT IGNORE INTO services (id, salon_id, name, category, price, duration) VALUES

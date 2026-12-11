@@ -264,12 +264,18 @@ export default function HomePage() {
       </section>
 
       {/* Footer */}
-      <footer className="border-t border-white/5 py-8 px-4 text-center text-white/30 text-sm">
+      <footer className="border-t border-white/5 py-8 px-4 text-center text-white/40 text-sm">
         <div className="flex items-center justify-center gap-2 mb-2">
           <Sparkles className="w-4 h-4 text-primary-400" />
-          <span className="font-serif font-semibold text-white/60">SAMS Beauty</span>
+          <span className="font-serif font-semibold text-white/70">SAMS Beauty</span>
         </div>
-        <p>© 2026 SAMS-2026 · Beauty Salon Management System · Nhóm 1</p>
+        <p className="mb-1">
+          Hotline đặt lịch & hỗ trợ:{' '}
+          <a href="tel:0348482495" className="text-primary-400 hover:text-primary-300 font-semibold transition-colors">
+            0348482495
+          </a>
+        </p>
+        <p className="text-white/30">© 2026 SAMS-2026 · Beauty Salon Management System · Nhóm 1</p>
       </footer>
     </div>
   )

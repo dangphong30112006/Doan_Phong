@@ -4,7 +4,7 @@ import { Check, ChevronRight, ChevronLeft, Sparkles, Clock, User, AlertCircle } 
 import toast from 'react-hot-toast'
 import { useAuth } from '../App'
 import api from '../services/api'
-import { DEMO_SALONS, formatPrice, getDemoBookings, saveDemoBooking } from '../utils/demoStore'
+import { getDemoSalons, formatPrice, getDemoBookings, saveDemoBooking } from '../utils/demoStore'
 
 const TIME_SLOTS = [
   '09:00', '09:30', '10:00', '10:30', '11:00', '11:30',
@@ -67,10 +67,11 @@ export default function BookingPage() {
         setServices(res.data.services || [])
         setBeauticians(res.data.beauticians || [])
       } catch {
-        const demo = DEMO_SALONS.find(s => s.id === Number(salonId)) || DEMO_SALONS[0]
+        const list = getDemoSalons()
+        const demo = list.find(s => s.id === Number(salonId)) || list[0]
         setSalonInfo(demo)
-        setServices(demo.serviceList)
-        setBeauticians(demo.beauticians)
+        setServices(demo.serviceList || demo.services || [])
+        setBeauticians(demo.beauticians || [])
       } finally {
         setLoadingSalon(false)
       }

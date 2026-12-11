@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { Search, MapPin, Star, ChevronRight, Sparkles } from 'lucide-react'
 import api from '../services/api'
-import { DEMO_SALONS } from '../utils/demoStore'
+import { getDemoSalons } from '../utils/demoStore'
 
 function SalonCard3D({ salon, index }) {
   const cardRef = useRef(null)
@@ -93,10 +93,10 @@ function SalonCard3D({ salon, index }) {
 }
 
 export default function SalonsPage() {
-  const [salons, setSalons]     = useState(DEMO_SALONS)
+  const [salons, setSalons]     = useState(() => getDemoSalons())
   const [search, setSearch]     = useState('')
   const [loading, setLoading]   = useState(false)
-  const [filtered, setFiltered] = useState(DEMO_SALONS)
+  const [filtered, setFiltered] = useState(() => getDemoSalons())
 
   useEffect(() => {
     const fetchSalons = async () => {
@@ -105,7 +105,7 @@ export default function SalonsPage() {
         const res = await api.get('/salons')
         if (res.data?.length) setSalons(res.data)
       } catch {
-        setSalons(DEMO_SALONS)
+        setSalons(getDemoSalons())
       } finally {
         setLoading(false)
       }

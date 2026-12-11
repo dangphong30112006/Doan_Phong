@@ -4,7 +4,7 @@ import { MapPin, Star, Clock, Scissors, ArrowLeft, ChevronRight, Sparkles, Phone
 import toast from 'react-hot-toast'
 import { useAuth } from '../App'
 import api from '../services/api'
-import { DEMO_SALONS, formatPrice } from '../utils/demoStore'
+import { getDemoSalons, formatPrice } from '../utils/demoStore'
 
 export default function SalonDetailPage() {
   const { id }     = useParams()
@@ -26,12 +26,12 @@ export default function SalonDetailPage() {
         if (err.response?.status === 404) {
           setNotFound(true)
         } else {
-          const demo = DEMO_SALONS.find(s => s.id === Number(id))
+          const demo = getDemoSalons().find(s => s.id === Number(id))
           if (demo) {
             setSalon({
               ...demo,
-              services:    demo.serviceList,
-              beauticians: demo.beauticians,
+              services:    demo.serviceList || demo.services || [],
+              beauticians: demo.beauticians || [],
             })
           } else {
             setNotFound(true)
