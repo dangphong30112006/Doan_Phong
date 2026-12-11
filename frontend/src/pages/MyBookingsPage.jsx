@@ -1,43 +1,18 @@
 import { useState, useEffect } from 'react'
-import { Calendar, Clock, MapPin, Sparkles, ChevronRight, Star } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { Calendar, Clock, Sparkles, Star } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useAuth } from '../App'
 import api from '../services/api'
-
-const MOCK_BOOKINGS = [
-  {
-    id: 1,
-    booking_code: 'BK20261001',
-    salon_name: 'Bella Beauty Salon',
-    services: 'Cắt tóc nữ, Nail gel cơ bản',
-    beautician: 'Trần Thị Hoa',
-    booking_date: '2026-12-01',
-    start_time: '10:00',
-    total_price: 350000,
-    status: 'upcoming',
-    can_feedback: false,
-  },
-  {
-    id: 2,
-    booking_code: 'BK20261002',
-    salon_name: 'Luxe Hair Studio',
-    services: 'Nhuộm tóc highlight',
-    beautician: 'Lê Thị Mai',
-    booking_date: '2026-11-10',
-    start_time: '14:00',
-    total_price: 800000,
-    status: 'completed',
-    can_feedback: true,
-  },
-]
+import {
+  BOOKING_STATUS_MAP,
+  formatPrice,
+  getDemoBookings,
+  addDemoFeedback,
+} from '../utils/demoStore'
 
 function StatusBadge({ status }) {
-  const map = {
-    upcoming:  { label: 'Sắp tới',   color: 'text-blue-400',  bg: 'bg-blue-400/10 border-blue-400/30' },
-    completed: { label: 'Đã dùng',   color: 'text-green-400', bg: 'bg-green-400/10 border-green-400/30' },
-    cancelled: { label: 'Đã hủy',    color: 'text-red-400',   bg: 'bg-red-400/10 border-red-400/30' },
-  }
-  const { label, color, bg } = map[status] || map.upcoming
+  const { label, color, bg } = BOOKING_STATUS_MAP[status] || BOOKING_STATUS_MAP.pending
   return (
     <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium border ${color} ${bg}`}>
       {label}
@@ -45,56 +20,63 @@ function StatusBadge({ status }) {
   )
 }
 
-function formatPrice(p) {
-  return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(p)
-}
-
 export default function MyBookingsPage() {
   const { user } = useAuth()
-  const [bookings, setBookings] = useState(MOCK_BOOKINGS)
-  const [loading, setLoading] = useState(true)
-  const [feedbackModal, setFeedbackModal] = useState(null) // booking id
-  const [feedbackText, setFeedbackText] = useState('')
-  const [feedbackRating, setFeedbackRating] = useState(5)
+  const [bookings, setBookings]                   = useState([])
+  const [loading, setLoading]                     = useState(true)
+  const [isDemoMode, setIsDemoMode]               = useState(false)
+  const [feedbackModal, setFeedbackModal]         = useState(null)
+  const [feedbackText, setFeedbackText]           = useState('')
+  const [feedbackRating, setFeedbackRating]       = useState(5)
   const [submittingFeedback, setSubmittingFeedback] = useState(false)
 
   useEffect(() => {
-    const fetch = async () => {
+    const fetchBookings = async () => {
       setLoading(true)
       try {
         const res = await api.get('/bookings/my')
-        if (res.data?.length) setBookings(res.data)
+        setBookings(res.data || [])
+        setIsDemoMode(false)
       } catch {
-        try {
-          const stored = JSON.parse(localStorage.getItem('sams_my_bookings') || '[]')
-          if (stored.length) {
-            setBookings([...stored, ...MOCK_BOOKINGS])
-          } else {
-            setBookings(MOCK_BOOKINGS)
-          }
-        } catch {
-          setBookings(MOCK_BOOKINGS)
-        }
+        setBookings(getDemoBookings())
+        setIsDemoMode(true)
       } finally {
         setLoading(false)
       }
     }
-    fetch()
+    fetchBookings()
   }, [])
 
   const handleFeedback = async (bookingId) => {
-    if (!feedbackText.trim()) { toast.error('Vui lòng nhập nhận xét'); return }
+    if (!feedbackRating || feedbackRating < 1) { toast.error('Vui lòng chọn số sao'); return }
     if (feedbackText.length > 500) { toast.error('Nhận xét tối đa 500 ký tự'); return }
     setSubmittingFeedback(true)
     try {
-      await api.post(`/bookings/${bookingId}/feedback`, { rating: feedbackRating, comment: feedbackText })
-      toast.success('Cảm ơn phản hồi của bạn! 🌸')
+      if (isDemoMode) {
+        const updated = addDemoFeedback(bookingId, feedbackRating, feedbackText)
+        setBookings(updated)
+      } else {
+        await api.post(`/bookings/${bookingId}/feedback`, { rating: feedbackRating, comment: feedbackText })
+        setBookings(prev =>
+          prev.map(b => b.id === bookingId
+            ? {
+                ...b,
+                can_feedback: false,
+                has_feedback: true,
+                feedback_rating: feedbackRating,
+                feedback_comment: feedbackText,
+                feedback_created_at: new Date().toISOString(),
+              }
+            : b
+          )
+        )
+      }
+      toast.success('Cảm ơn bạn đã đánh giá! 🌸')
       setFeedbackModal(null)
       setFeedbackText('')
       setFeedbackRating(5)
-      setBookings(prev => prev.map(b => b.id === bookingId ? { ...b, can_feedback: false, has_feedback: true } : b))
-    } catch {
-      toast.error('Gửi phản hồi thất bại')
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Gửi phản hồi thất bại')
     } finally {
       setSubmittingFeedback(false)
     }
@@ -119,7 +101,10 @@ export default function MyBookingsPage() {
         ) : bookings.length === 0 ? (
           <div className="glass rounded-3xl p-16 text-center">
             <Calendar className="w-16 h-16 mx-auto mb-4 text-white/20" />
-            <p className="text-white/40">Bạn chưa có lịch hẹn nào</p>
+            <p className="text-white/50 mb-6">Bạn chưa có lịch hẹn nào</p>
+            <Link to="/salons" className="btn-neon inline-block px-8 py-3 text-sm">
+              <span className="relative z-10">Đặt lịch ngay</span>
+            </Link>
           </div>
         ) : (
           <div className="space-y-4">
@@ -129,7 +114,7 @@ export default function MyBookingsPage() {
                 style={{ animationDelay: `${i * 80}ms` }}>
                 <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-4">
                   <div>
-                    <div className="flex items-center gap-2 mb-1">
+                    <div className="flex flex-wrap items-center gap-2 mb-1">
                       <Sparkles className="w-4 h-4 text-primary-400" />
                       <h3 className="font-semibold text-white">{b.salon_name}</h3>
                       <StatusBadge status={b.status} />
@@ -146,27 +131,38 @@ export default function MyBookingsPage() {
                   </div>
                   <div className="flex items-center gap-2 text-white/50">
                     <Clock className="w-4 h-4 text-primary-400/60" />
-                    <span>{b.start_time}</span>
+                    <span>{b.start_time}{b.end_time ? ` – ${b.end_time}` : ''}</span>
                   </div>
                   <div className="flex items-center gap-2 text-white/50">
-                    <span>👩 {b.beautician}</span>
+                    <span>👩 {b.beautician_name || b.beautician || 'Bất kỳ'}</span>
                   </div>
                 </div>
 
-                <div className="text-sm text-white/40 mb-4 p-3 bg-white/5 rounded-xl">
+                <div className="text-sm text-white/60 mb-4 p-3 bg-white/5 rounded-xl">
                   💅 {b.services}
                 </div>
+
+                {b.admin_note && (
+                  <div className="text-xs text-rose-200 bg-rose-500/10 border border-rose-500/25 rounded-xl p-3 mb-4">
+                    <strong>Phản hồi từ Salon:</strong> {b.admin_note}
+                  </div>
+                )}
 
                 {b.can_feedback && (
                   <button onClick={() => setFeedbackModal(b.id)}
                     className="flex items-center gap-2 text-sm text-primary-400 hover:text-primary-300 transition-colors">
-                    <Star className="w-4 h-4" /> Gửi phản hồi
+                    <Star className="w-4 h-4" /> Gửi đánh giá
                   </button>
                 )}
+
                 {b.has_feedback && (
-                  <span className="text-xs text-green-400 flex items-center gap-1">
-                    ✅ Đã gửi phản hồi
-                  </span>
+                  <div className="text-xs text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 rounded-xl p-3 space-y-1">
+                    <div className="flex items-center gap-1.5 font-medium">
+                      <Star className="w-3.5 h-3.5 text-yellow-400 fill-yellow-400" />
+                      <span>Đánh giá của bạn: {b.feedback_rating}/5 sao</span>
+                    </div>
+                    {b.feedback_comment && <p className="text-white/70">“{b.feedback_comment}”</p>}
+                  </div>
                 )}
               </div>
             ))}
@@ -186,7 +182,7 @@ export default function MyBookingsPage() {
             {/* Star rating */}
             <div className="flex gap-2 mb-5">
               {[1,2,3,4,5].map(s => (
-                <button key={s} onClick={() => setFeedbackRating(s)}>
+                <button key={s} type="button" onClick={() => setFeedbackRating(s)}>
                   <Star className={`w-8 h-8 transition-colors ${s <= feedbackRating ? 'text-yellow-400 fill-yellow-400' : 'text-white/20'}`} />
                 </button>
               ))}

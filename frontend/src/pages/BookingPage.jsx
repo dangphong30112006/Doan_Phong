@@ -1,32 +1,29 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { Check, ChevronRight, ChevronLeft, Sparkles, Clock, User, Calendar, AlertCircle } from 'lucide-react'
+import { Check, ChevronRight, ChevronLeft, Sparkles, Clock, User, AlertCircle } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useAuth } from '../App'
 import api from '../services/api'
+import { DEMO_SALONS, formatPrice, getDemoBookings, saveDemoBooking } from '../utils/demoStore'
 
-const MOCK_SERVICES = [
-  { id: 1, name: 'Cắt tóc nữ',           price: 200000, duration: 60  },
-  { id: 2, name: 'Nhuộm tóc highlight',   price: 800000, duration: 180 },
-  { id: 3, name: 'Uốn tóc Hàn',           price: 600000, duration: 120 },
-  { id: 4, name: 'Nail gel cơ bản',        price: 150000, duration: 60  },
-  { id: 5, name: 'Massage thư giãn',       price: 300000, duration: 60  },
-  { id: 6, name: 'Chăm sóc da mặt',        price: 450000, duration: 90  },
+const TIME_SLOTS = [
+  '09:00', '09:30', '10:00', '10:30', '11:00', '11:30',
+  '13:30', '14:00', '14:30', '15:00', '15:30', '16:00', '16:30', '17:00', '17:30', '18:00',
 ]
-const MOCK_BEAUTICIANS = [
-  { id: 0,  name: 'Bất kỳ',      specialty: 'Hệ thống tự gán' },
-  { id: 1,  name: 'Trần Thị Hoa', specialty: 'Tóc & Nail' },
-  { id: 2,  name: 'Lê Thị Mai',   specialty: 'Spa & Facial' },
-  { id: 3,  name: 'Phạm Thị Lan', specialty: 'Nail Art' },
-]
-const TIME_SLOTS = ['09:00','09:30','10:00','10:30','11:00','11:30','14:00','14:30','15:00','15:30','16:00','16:30','17:00']
 
-function formatPrice(p) {
-  return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(p)
+function toMinutes(t) {
+  const [h, m] = String(t).split(':').map(Number)
+  return (h || 0) * 60 + (m || 0)
+}
+
+function minutesToTime(mins) {
+  const h = Math.floor(mins / 60) % 24
+  const m = mins % 60
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`
 }
 
 function StepIndicator({ step, current }) {
-  const done = current > step
+  const done   = current > step
   const active = current === step
   return (
     <div className={`flex items-center justify-center w-10 h-10 rounded-full transition-all duration-500 font-semibold text-sm ${
@@ -41,82 +38,205 @@ function StepIndicator({ step, current }) {
 
 export default function BookingPage() {
   const { salonId } = useParams()
-  const { user } = useAuth()
-  const navigate = useNavigate()
+  const { user }    = useAuth()
+  const navigate    = useNavigate()
 
-  const [step, setStep] = useState(1)
-  const [services, setServices] = useState(MOCK_SERVICES)
-  const [beauticians, setBeauticians] = useState(MOCK_BEAUTICIANS)
+  const [step, setStep]               = useState(1)
+  const [salonInfo, setSalonInfo]     = useState(null)
+  const [services, setServices]       = useState([])
+  const [beauticians, setBeauticians] = useState([])
+  const [loadingSalon, setLoadingSalon] = useState(true)
+  const [bookedSlots, setBookedSlots]   = useState([])
   const [selected, setSelected] = useState({
-    services:    [],
-    beautician:  null,
-    date:        '',
-    time:        '',
+    services:   [],
+    beautician: null,
+    date:       '',
+    time:       '',
   })
-  const [submitting, setSubmitting] = useState(false)
-  const [bookingCode, setBookingCode] = useState(null)
+  const [submitting, setSubmitting]             = useState(false)
+  const [bookingCode, setBookingCode]           = useState(null)
+  const [assignedBeautician, setAssignedBeautician] = useState('')
 
-  // Min date = now + 2h, max = now + 30 days
-  const minDate = (() => {
-    const d = new Date(); d.setHours(d.getHours() + 2); return d.toISOString().split('T')[0]
-  })()
-  const maxDate = (() => {
-    const d = new Date(); d.setDate(d.getDate() + 30); return d.toISOString().split('T')[0]
+  // Load real salon services & beauticians (fallback to matching DEMO_SALONS)
+  useEffect(() => {
+    const loadSalon = async () => {
+      setLoadingSalon(true)
+      try {
+        const res = await api.get(`/salons/${salonId}`)
+        setSalonInfo(res.data)
+        setServices(res.data.services || [])
+        setBeauticians(res.data.beauticians || [])
+      } catch {
+        const demo = DEMO_SALONS.find(s => s.id === Number(salonId)) || DEMO_SALONS[0]
+        setSalonInfo(demo)
+        setServices(demo.serviceList)
+        setBeauticians(demo.beauticians)
+      } finally {
+        setLoadingSalon(false)
+      }
+    }
+    loadSalon()
+  }, [salonId])
+
+  // Min date = today (in local timezone), max = today + 30 days
+  const todayStr = new Date().toLocaleDateString('en-CA')
+  const maxDate  = (() => {
+    const d = new Date()
+    d.setDate(d.getDate() + 30)
+    return d.toLocaleDateString('en-CA')
   })()
 
-  const totalPrice    = selected.services.reduce((s, id) => s + (services.find(x => x.id === id)?.price    || 0), 0)
+  const totalPrice    = selected.services.reduce((s, id) => s + (services.find(x => x.id === id)?.price || 0), 0)
   const totalDuration = selected.services.reduce((s, id) => s + (services.find(x => x.id === id)?.duration || 0), 0)
+
+  // Lọc beautician làm được TẤT CẢ dịch vụ đã chọn (AC-10.1)
+  const eligibleBeauticians = useMemo(() => {
+    if (!selected.services.length) return beauticians
+    const hasMapping = beauticians.some(b => Array.isArray(b.service_ids) && b.service_ids.length > 0)
+    if (!hasMapping) return beauticians
+    return beauticians.filter(b =>
+      Array.isArray(b.service_ids) && selected.services.every(sid => b.service_ids.includes(sid))
+    )
+  }, [beauticians, selected.services])
+
+  const beauticianOptions = useMemo(() => {
+    if (!eligibleBeauticians.length) return []
+    return [
+      { id: 0, name: 'Bất kỳ', specialty: 'Hệ thống tự xếp người còn trống' },
+      ...eligibleBeauticians,
+    ]
+  }, [eligibleBeauticians])
+
+  // Fetch occupied time slots when date or beautician changes
+  useEffect(() => {
+    if (!selected.date || selected.beautician === null) return
+    const loadBooked = async () => {
+      try {
+        const params = { salon_id: salonId, date: selected.date }
+        if (selected.beautician !== 0) params.beautician_id = selected.beautician
+        const res = await api.get('/bookings/booked-slots', { params })
+        setBookedSlots(res.data?.booked || [])
+      } catch {
+        const demoBooked = getDemoBookings().filter(
+          b => Number(b.salon_id) === Number(salonId) &&
+               b.booking_date === selected.date &&
+               b.status !== 'cancelled'
+        )
+        setBookedSlots(demoBooked)
+      }
+    }
+    loadBooked()
+  }, [salonId, selected.date, selected.beautician])
+
+  // Check slot availability (BR-08: now + 2h, BR-09: overlap check)
+  const slotStates = useMemo(() => {
+    if (!selected.date) return []
+    const minAllowedTime = Date.now() + 2 * 60 * 60 * 1000
+    const closingMins    = 20 * 60 // Salon đóng cửa 20:00
+
+    return TIME_SLOTS.map(slot => {
+      const slotStartDate = new Date(`${selected.date}T${slot}:00`)
+      if (slotStartDate.getTime() < minAllowedTime) {
+        return { time: slot, disabled: true, reason: 'Cần đặt trước ít nhất 2 giờ' }
+      }
+
+      const startMins = toMinutes(slot)
+      const endMins   = startMins + Math.max(30, totalDuration)
+      if (endMins > closingMins) {
+        return { time: slot, disabled: true, reason: 'Vượt giờ đóng cửa' }
+      }
+
+      if (selected.beautician && selected.beautician !== 0) {
+        const conflict = bookedSlots.some(b => {
+          if (b.beautician_id && Number(b.beautician_id) !== Number(selected.beautician)) return false
+          const bStart = toMinutes(b.start_time)
+          const bEnd   = b.end_time ? toMinutes(b.end_time) : bStart + 60
+          return bStart < endMins && bEnd > startMins
+        })
+        if (conflict) return { time: slot, disabled: true, reason: 'Đã có lịch' }
+      } else if (eligibleBeauticians.length > 0) {
+        const allBusy = eligibleBeauticians.every(eb =>
+          bookedSlots.some(b => {
+            if (b.beautician_id && Number(b.beautician_id) !== Number(eb.id)) return false
+            if (!b.beautician_id && b.beautician_name !== eb.name) return false
+            const bStart = toMinutes(b.start_time)
+            const bEnd   = b.end_time ? toMinutes(b.end_time) : bStart + 60
+            return bStart < endMins && bEnd > startMins
+          })
+        )
+        if (allBusy) return { time: slot, disabled: true, reason: 'Kín lịch' }
+      }
+
+      return { time: slot, disabled: false, reason: '' }
+    })
+  }, [selected.date, selected.beautician, bookedSlots, totalDuration, eligibleBeauticians])
+
+  const allSlotsDisabled = selected.date && slotStates.length > 0 && slotStates.every(s => s.disabled)
 
   const toggleService = (id) => {
     setSelected(prev => ({
       ...prev,
       services: prev.services.includes(id)
         ? prev.services.filter(x => x !== id)
-        : [...prev.services, id]
+        : [...prev.services, id],
+      beautician: null,
+      time: '',
     }))
   }
 
   const handleSubmit = async () => {
-    if (submitting) return  // prevent double submit (GAP-08)
+    if (submitting) return
     setSubmitting(true)
     try {
       const payload = {
-        salon_id:       parseInt(salonId),
-        service_ids:    selected.services,
-        beautician_id:  selected.beautician === 0 ? null : selected.beautician,
-        booking_date:   selected.date,
-        start_time:     selected.time,
+        salon_id:      parseInt(salonId, 10),
+        service_ids:   selected.services,
+        beautician_id: selected.beautician === 0 ? null : selected.beautician,
+        booking_date:  selected.date,
+        start_time:    selected.time,
       }
       const res = await api.post('/bookings', payload)
       setBookingCode(res.data?.booking_code || `BK${Date.now()}`)
+      setAssignedBeautician(res.data?.beautician_name || 'Bất kỳ')
+      toast.success('Đặt lịch thành công!')
       setStep(5)
     } catch (err) {
       if (err.response?.status === 409) {
-        toast.error('Khung giờ này đã có người đặt. Vui lòng chọn giờ khác.')
+        toast.error(err.response?.data?.message || 'Khung giờ vừa được đặt, vui lòng chọn giờ khác')
+      } else if (err.response?.data?.message) {
+        toast.error(err.response.data.message)
       } else {
-        // Fallback demo mode khi Backend API chưa kết nối
-        const code = `BK${Date.now().toString().slice(-6)}`
+        // Fallback demo mode
+        const code          = `BK${Date.now().toString().slice(-6)}`
+        const endTime       = minutesToTime(toMinutes(selected.time) + totalDuration)
+        const selectedNames = selected.services.map(sid => services.find(x => x.id === sid)?.name).filter(Boolean).join(', ')
+        const chosenB       = selected.beautician === 0
+          ? (eligibleBeauticians[0] || { id: null, name: 'Bất kỳ' })
+          : beauticians.find(b => b.id === selected.beautician)
+
+        saveDemoBooking({
+          id:             Date.now(),
+          booking_code:   code,
+          customer_name:  user?.full_name || 'Khách hàng',
+          customer_email: user?.email || '',
+          customer_phone: user?.phone || '0900000000',
+          salon_id:       Number(salonId),
+          salon_name:     salonInfo?.name || 'Bella Beauty Salon',
+          services:       selectedNames,
+          beautician_id:  chosenB?.id || null,
+          beautician_name: chosenB?.name || 'Bất kỳ',
+          beautician:     chosenB?.name || 'Bất kỳ',
+          booking_date:   selected.date,
+          start_time:     selected.time,
+          end_time:       endTime,
+          total_price:    totalPrice,
+          status:         'pending',
+          admin_note:     null,
+          can_feedback:   false,
+          created_at:     new Date().toISOString(),
+        })
         setBookingCode(code)
-        try {
-          const stored = JSON.parse(localStorage.getItem('sams_my_bookings') || '[]')
-          const selectedServiceNames = selected.services.map(sid => services.find(x => x.id === sid)?.name).filter(Boolean).join(', ')
-          const beauticianObj = beauticians.find(b => b.id === selected.beautician)
-          stored.unshift({
-            id: Date.now(),
-            booking_code: code,
-            salon_name: 'Bella Beauty Salon',
-            services: selectedServiceNames,
-            beautician: beauticianObj?.name || 'Bất kỳ',
-            booking_date: selected.date,
-            start_time: selected.time,
-            total_price: totalPrice,
-            status: 'upcoming',
-            can_feedback: false,
-          })
-          localStorage.setItem('sams_my_bookings', JSON.stringify(stored))
-        } catch (e) {
-          console.error(e)
-        }
+        setAssignedBeautician(chosenB?.name || 'Bất kỳ')
         toast.success('Đặt lịch thành công!')
         setStep(5)
       }
@@ -127,9 +247,23 @@ export default function BookingPage() {
 
   const steps = ['Dịch vụ', 'Beautician', 'Lịch & Giờ', 'Xác nhận']
 
+  if (loadingSalon) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="w-12 h-12 border-2 border-primary-400 border-t-transparent rounded-full animate-spin" />
+      </div>
+    )
+  }
+
   return (
     <div className="min-h-screen pt-24 pb-16 px-4">
       <div className="container-custom max-w-2xl">
+        {salonInfo && step <= 4 && (
+          <div className="text-center mb-6">
+            <span className="badge text-xs mb-2">💅 {salonInfo.name}</span>
+          </div>
+        )}
+
         {/* Step indicators */}
         {step <= 4 && (
           <div className="flex items-center justify-between mb-10 animate-fade-in">
@@ -151,7 +285,7 @@ export default function BookingPage() {
         {step === 1 && (
           <div className="glass rounded-3xl p-6 md:p-8 animate-slide-up">
             <h2 className="font-serif text-2xl font-bold text-white mb-2">Chọn dịch vụ</h2>
-            <p className="text-white/40 text-sm mb-6">Có thể chọn nhiều dịch vụ</p>
+            <p className="text-white/40 text-sm mb-6">Có thể chọn nhiều dịch vụ trong một lần đặt</p>
             <div className="space-y-3 mb-6">
               {services.map(s => {
                 const checked = selected.services.includes(s.id)
@@ -197,27 +331,42 @@ export default function BookingPage() {
         {step === 2 && (
           <div className="glass rounded-3xl p-6 md:p-8 animate-slide-up">
             <h2 className="font-serif text-2xl font-bold text-white mb-2">Chọn Beautician</h2>
-            <p className="text-white/40 text-sm mb-6">Chọn "Bất kỳ" để hệ thống tự gán</p>
-            <div className="grid grid-cols-2 gap-3 mb-8">
-              {beauticians.map(b => (
-                <div key={b.id} onClick={() => setSelected(p => ({ ...p, beautician: b.id }))}
-                  className={`p-4 rounded-xl cursor-pointer transition-all duration-200 text-center ${
-                    selected.beautician === b.id ? 'border-primary-500/60 bg-primary-500/10' : 'glass hover:border-white/20'
-                  } border`}>
-                  <div className={`w-12 h-12 rounded-full mx-auto mb-2 flex items-center justify-center ${b.id === 0 ? 'bg-white/10' : 'bg-gradient-to-br from-primary-500 to-purple-600'}`}>
-                    {b.id === 0 ? <Sparkles className="w-6 h-6 text-white/60" /> : <User className="w-6 h-6 text-white" />}
-                  </div>
-                  <p className="font-medium text-white text-sm">{b.name}</p>
-                  <p className="text-xs text-white/40 mt-0.5">{b.specialty}</p>
+            <p className="text-white/40 text-sm mb-6">Chọn "Bất kỳ" để hệ thống tự gán người phù hợp đang trống</p>
+
+            {beauticianOptions.length === 0 ? (
+              <div className="p-5 rounded-2xl bg-amber-500/10 border border-amber-400/30 text-amber-200 text-sm mb-6 flex items-start gap-3">
+                <AlertCircle className="w-5 h-5 text-amber-300 flex-shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-medium mb-1">Không có beautician nào thực hiện đủ tất cả dịch vụ bạn đã chọn.</p>
+                  <p className="text-xs text-amber-200/70">Vui lòng quay lại và bỏ bớt dịch vụ hoặc đặt tách thành 2 lịch.</p>
                 </div>
-              ))}
-            </div>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-3 mb-8">
+                {beauticianOptions.map(b => (
+                  <div key={b.id} onClick={() => setSelected(p => ({ ...p, beautician: b.id, time: '' }))}
+                    className={`p-4 rounded-xl cursor-pointer transition-all duration-200 text-center ${
+                      selected.beautician === b.id ? 'border-primary-500/60 bg-primary-500/10' : 'glass hover:border-white/20'
+                    } border`}>
+                    <div className={`w-12 h-12 rounded-full mx-auto mb-2 flex items-center justify-center ${b.id === 0 ? 'bg-white/10' : 'bg-gradient-to-br from-primary-500 to-purple-600'}`}>
+                      {b.id === 0 ? <Sparkles className="w-6 h-6 text-white/60" /> : <User className="w-6 h-6 text-white" />}
+                    </div>
+                    <p className="font-medium text-white text-sm">{b.name}</p>
+                    <p className="text-xs text-white/40 mt-0.5">{b.specialty}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+
             <div className="flex gap-3">
               <button onClick={() => setStep(1)} className="btn-outline-neon flex-1 py-3 flex items-center justify-center gap-1">
                 <ChevronLeft className="w-4 h-4" /> Quay lại
               </button>
-              <button onClick={() => { if (selected.beautician === null) { toast.error('Vui lòng chọn beautician'); return } setStep(3) }}
-                className="btn-neon flex-1 py-3 flex items-center justify-center gap-1">
+              <button
+                disabled={beauticianOptions.length === 0}
+                onClick={() => { if (selected.beautician === null) { toast.error('Vui lòng chọn beautician'); return } setStep(3) }}
+                className="btn-neon flex-1 py-3 flex items-center justify-center gap-1 disabled:opacity-40"
+              >
                 <span className="relative z-10 flex items-center gap-1">Tiếp <ChevronRight className="w-4 h-4" /></span>
               </button>
             </div>
@@ -228,11 +377,11 @@ export default function BookingPage() {
         {step === 3 && (
           <div className="glass rounded-3xl p-6 md:p-8 animate-slide-up">
             <h2 className="font-serif text-2xl font-bold text-white mb-2">Chọn Ngày & Giờ</h2>
-            <p className="text-white/40 text-sm mb-6">Đặt trước tối thiểu 2 giờ, tối đa 30 ngày</p>
+            <p className="text-white/40 text-sm mb-6">Đặt trước tối thiểu 2 giờ, tối đa 30 ngày (khung 30 phút)</p>
 
             <div className="mb-5">
               <label className="text-sm text-white/60 mb-2 block">Ngày hẹn</label>
-              <input type="date" min={minDate} max={maxDate}
+              <input type="date" min={todayStr} max={maxDate}
                 value={selected.date}
                 onChange={e => setSelected(p => ({ ...p, date: e.target.value, time: '' }))}
                 className="input-glass" />
@@ -241,16 +390,32 @@ export default function BookingPage() {
             {selected.date && (
               <div className="mb-6">
                 <label className="text-sm text-white/60 mb-3 block">Giờ hẹn (mỗi slot 30 phút)</label>
-                <div className="grid grid-cols-4 gap-2">
-                  {TIME_SLOTS.map(t => (
-                    <button key={t} onClick={() => setSelected(p => ({ ...p, time: t }))}
-                      className={`py-2.5 rounded-xl text-sm font-medium transition-all duration-200 ${
-                        selected.time === t ? 'bg-primary-500 text-white shadow-lg shadow-primary-500/40' : 'glass text-white/60 hover:text-white hover:border-primary-500/30'
-                      }`}>
-                      {t}
-                    </button>
-                  ))}
-                </div>
+                {allSlotsDisabled ? (
+                  <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-400/30 text-amber-200 text-sm text-center">
+                    Ngày này đã kín lịch. Vui lòng chọn ngày khác.
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-4 gap-2">
+                    {slotStates.map(({ time, disabled, reason }) => (
+                      <button
+                        key={time}
+                        type="button"
+                        disabled={disabled}
+                        title={reason}
+                        onClick={() => setSelected(p => ({ ...p, time }))}
+                        className={`py-2.5 rounded-xl text-sm font-medium transition-all duration-200 ${
+                          disabled
+                            ? 'bg-white/5 text-white/20 line-through cursor-not-allowed border border-white/5'
+                            : selected.time === time
+                              ? 'bg-primary-500 text-white shadow-lg shadow-primary-500/40'
+                              : 'glass text-white/70 hover:text-white hover:border-primary-500/30'
+                        }`}
+                      >
+                        {time}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
 
@@ -258,8 +423,11 @@ export default function BookingPage() {
               <button onClick={() => setStep(2)} className="btn-outline-neon flex-1 py-3 flex items-center justify-center gap-1">
                 <ChevronLeft className="w-4 h-4" /> Quay lại
               </button>
-              <button onClick={() => { if (!selected.date || !selected.time) { toast.error('Vui lòng chọn ngày và giờ'); return } setStep(4) }}
-                className="btn-neon flex-1 py-3 flex items-center justify-center gap-1">
+              <button
+                disabled={allSlotsDisabled}
+                onClick={() => { if (!selected.date || !selected.time) { toast.error('Vui lòng chọn ngày và giờ'); return } setStep(4) }}
+                className="btn-neon flex-1 py-3 flex items-center justify-center gap-1 disabled:opacity-40"
+              >
                 <span className="relative z-10 flex items-center gap-1">Tiếp <ChevronRight className="w-4 h-4" /></span>
               </button>
             </div>
@@ -273,29 +441,31 @@ export default function BookingPage() {
 
             <div className="space-y-4 mb-8">
               <div className="glass rounded-xl p-4">
-                <p className="text-xs text-white/40 uppercase tracking-wider mb-3">Dịch vụ đã chọn</p>
+                <p className="text-xs text-white/40 uppercase tracking-wider mb-3">Dịch vụ đã chọn ({salonInfo?.name})</p>
                 {selected.services.map(id => {
                   const s = services.find(x => x.id === id)
                   return (
                     <div key={id} className="flex justify-between text-sm py-1.5 border-b border-white/5 last:border-0">
-                      <span className="text-white">{s?.name}</span>
+                      <span className="text-white">{s?.name} ({s?.duration}p)</span>
                       <span className="text-primary-400">{formatPrice(s?.price)}</span>
                     </div>
                   )
                 })}
                 <div className="flex justify-between font-bold mt-3 pt-3 border-t border-white/10">
-                  <span className="text-white">Tổng cộng</span>
+                  <span className="text-white">Tổng cộng ({totalDuration} phút)</span>
                   <span className="text-primary-400">{formatPrice(totalPrice)}</span>
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-3 text-sm">
                 <div className="glass rounded-xl p-3">
                   <p className="text-white/40 text-xs mb-1">Beautician</p>
-                  <p className="text-white font-medium">{beauticians.find(b => b.id === selected.beautician)?.name}</p>
+                  <p className="text-white font-medium">{beauticianOptions.find(b => b.id === selected.beautician)?.name}</p>
                 </div>
                 <div className="glass rounded-xl p-3">
                   <p className="text-white/40 text-xs mb-1">Thời gian</p>
-                  <p className="text-white font-medium">{selected.date} · {selected.time}</p>
+                  <p className="text-white font-medium">
+                    {selected.date} · {selected.time} – {minutesToTime(toMinutes(selected.time) + totalDuration)}
+                  </p>
                 </div>
               </div>
             </div>
@@ -324,10 +494,15 @@ export default function BookingPage() {
               <Check className="w-10 h-10 text-green-400" />
             </div>
             <h2 className="font-serif text-3xl font-bold text-white mb-2">Đặt lịch thành công!</h2>
-            <p className="text-white/50 mb-4">Mã đặt lịch của bạn:</p>
-            <div className="glass rounded-2xl px-8 py-4 inline-block mb-8 border border-primary-500/30">
+            <p className="text-white/50 mb-2">Mã đặt lịch của bạn:</p>
+            <div className="glass rounded-2xl px-8 py-4 inline-block mb-4 border border-primary-500/30">
               <span className="font-mono text-2xl font-bold text-primary-400">{bookingCode}</span>
             </div>
+            {assignedBeautician && (
+              <p className="text-sm text-white/60 mb-8">
+                Beautician phục vụ: <strong className="text-white">{assignedBeautician}</strong>
+              </p>
+            )}
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
               <button onClick={() => navigate('/my-bookings')} className="btn-neon px-8 py-3">
                 <span className="relative z-10">Xem lịch của tôi</span>

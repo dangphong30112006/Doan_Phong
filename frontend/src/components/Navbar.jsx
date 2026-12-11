@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../App'
-import { Sparkles, Menu, X, LogOut, Calendar, User } from 'lucide-react'
+import { Sparkles, Menu, X, LogOut, Calendar, ShieldCheck } from 'lucide-react'
 
 export default function Navbar() {
   const { user, logout } = useAuth()
@@ -18,13 +18,16 @@ export default function Navbar() {
   }, [])
 
   const navLinks = [
-    { to: '/',        label: 'Trang chủ' },
-    { to: '/salons',  label: 'Salon' },
+    { to: '/',       label: 'Trang chủ' },
+    { to: '/salons', label: 'Salon' },
+    ...(user ? [{ to: '/my-bookings', label: 'Lịch của tôi' }] : []),
+    ...(user?.role === 'admin' ? [{ to: '/admin', label: 'Quản trị (Admin)', admin: true }] : []),
   ]
 
   const handleLogout = () => {
     logout()
     setUserMenuOpen(false)
+    setMobileOpen(false)
     navigate('/')
   }
 
@@ -49,16 +52,17 @@ export default function Navbar() {
             <Link
               key={link.to}
               to={link.to}
-              className={`text-sm font-medium transition-all duration-300 relative group ${
+              className={`text-sm font-medium transition-all duration-300 relative group flex items-center gap-1.5 ${
                 location.pathname === link.to
-                  ? 'text-primary-400'
-                  : 'text-white/70 hover:text-white'
+                  ? (link.admin ? 'text-yellow-300' : 'text-primary-400')
+                  : (link.admin ? 'text-yellow-300/80 hover:text-yellow-300' : 'text-white/70 hover:text-white')
               }`}
             >
+              {link.admin && <ShieldCheck className="w-4 h-4 text-yellow-400" />}
               {link.label}
-              <span className={`absolute -bottom-1 left-0 h-0.5 bg-primary-400 transition-all duration-300 ${
-                location.pathname === link.to ? 'w-full' : 'w-0 group-hover:w-full'
-              }`} />
+              <span className={`absolute -bottom-1 left-0 h-0.5 transition-all duration-300 ${
+                link.admin ? 'bg-yellow-400' : 'bg-primary-400'
+              } ${location.pathname === link.to ? 'w-full' : 'w-0 group-hover:w-full'}`} />
             </Link>
           ))}
         </div>
@@ -71,14 +75,27 @@ export default function Navbar() {
                 onClick={() => setUserMenuOpen(!userMenuOpen)}
                 className="flex items-center gap-2 px-4 py-2 glass rounded-xl hover:border-primary-500/40 transition-all duration-300"
               >
-                <div className="w-7 h-7 rounded-full bg-gradient-to-br from-primary-400 to-purple-500 flex items-center justify-center text-xs font-bold">
-                  {user.full_name?.[0] || user.email?.[0] || 'U'}
+                <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold ${
+                  user.role === 'admin'
+                    ? 'bg-gradient-to-br from-yellow-400 to-amber-600 text-slate-950'
+                    : 'bg-gradient-to-br from-primary-400 to-purple-500 text-white'
+                }`}>
+                  {user.full_name?.[0]?.toUpperCase() || user.email?.[0]?.toUpperCase() || 'U'}
                 </div>
                 <span className="text-sm text-white/80">{user.full_name || user.email}</span>
               </button>
 
               {userMenuOpen && (
-                <div className="absolute right-0 top-full mt-2 w-48 glass rounded-xl border border-white/10 overflow-hidden z-50 animate-slide-up">
+                <div className="absolute right-0 top-full mt-2 w-52 glass rounded-xl border border-white/10 overflow-hidden z-50 animate-slide-up">
+                  {user.role === 'admin' && (
+                    <Link
+                      to="/admin"
+                      onClick={() => setUserMenuOpen(false)}
+                      className="flex items-center gap-2 px-4 py-3 text-sm text-yellow-300 hover:bg-white/5 transition-colors border-b border-white/5"
+                    >
+                      <ShieldCheck className="w-4 h-4" /> Quản trị (Admin)
+                    </Link>
+                  )}
                   <Link
                     to="/my-bookings"
                     onClick={() => setUserMenuOpen(false)}
@@ -125,23 +142,21 @@ export default function Navbar() {
                 key={link.to}
                 to={link.to}
                 onClick={() => setMobileOpen(false)}
-                className={`py-2 text-sm font-medium ${
-                  location.pathname === link.to ? 'text-primary-400' : 'text-white/70'
+                className={`py-2 text-sm font-medium flex items-center gap-2 ${
+                  location.pathname === link.to
+                    ? (link.admin ? 'text-yellow-300' : 'text-primary-400')
+                    : (link.admin ? 'text-yellow-300/80' : 'text-white/70')
                 }`}
               >
+                {link.admin && <ShieldCheck className="w-4 h-4 text-yellow-400" />}
                 {link.label}
               </Link>
             ))}
             <div className="border-t border-white/5 pt-3 flex flex-col gap-2">
               {user ? (
-                <>
-                  <Link to="/my-bookings" onClick={() => setMobileOpen(false)} className="btn-outline-neon text-sm py-2 text-center">
-                    Lịch của tôi
-                  </Link>
-                  <button onClick={handleLogout} className="text-sm text-red-400 py-2">
-                    Đăng xuất
-                  </button>
-                </>
+                <button onClick={handleLogout} className="text-sm text-red-400 py-2 text-left flex items-center gap-2">
+                  <LogOut className="w-4 h-4" /> Đăng xuất
+                </button>
               ) : (
                 <>
                   <Link to="/login"    onClick={() => setMobileOpen(false)} className="btn-outline-neon text-sm py-2 text-center">Đăng nhập</Link>

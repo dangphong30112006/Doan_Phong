@@ -7,11 +7,11 @@ import api from '../services/api'
 
 export default function RegisterPage() {
   const { login } = useAuth()
-  const navigate = useNavigate()
-  const [form, setForm] = useState({ full_name: '', email: '', phone: '', password: '', consent: false })
-  const [showPw, setShowPw] = useState(false)
+  const navigate  = useNavigate()
+  const [form, setForm]       = useState({ full_name: '', email: '', phone: '', password: '', confirmPassword: '', consent: false })
+  const [showPw, setShowPw]   = useState(false)
   const [loading, setLoading] = useState(false)
-  const [tilt, setTilt] = useState({ x: 0, y: 0 })
+  const [tilt, setTilt]       = useState({ x: 0, y: 0 })
 
   const handleMouseMove = (e) => {
     const rect = e.currentTarget.getBoundingClientRect()
@@ -27,6 +27,7 @@ export default function RegisterPage() {
     if (!/^0\d{9}$/.test(form.phone))    return 'Số điện thoại phải 10 số, bắt đầu bằng 0'
     if (form.password.length < 8)        return 'Mật khẩu ít nhất 8 ký tự'
     if (!/(?=.*[a-zA-Z])(?=.*\d)/.test(form.password)) return 'Mật khẩu phải có cả chữ và số'
+    if (form.password !== form.confirmPassword) return 'Mật khẩu nhập lại không khớp'
     if (!form.consent)                   return 'Bạn cần đồng ý xử lý dữ liệu cá nhân'
     return null
   }
@@ -37,7 +38,13 @@ export default function RegisterPage() {
     if (err) { toast.error(err); return }
     setLoading(true)
     try {
-      const res = await api.post('/auth/register', form)
+      const res = await api.post('/auth/register', {
+        full_name: form.full_name.trim(),
+        email:     form.email.trim(),
+        phone:     form.phone.trim(),
+        password:  form.password,
+        consent:   form.consent,
+      })
       login(res.data.user, res.data.token)
       toast.success('Đăng ký thành công! Chào mừng bạn 🎉')
       navigate('/')
@@ -47,10 +54,11 @@ export default function RegisterPage() {
       } else {
         // Fallback demo mode khi Backend API chưa kết nối
         const mockUser = {
-          id: Date.now(),
-          full_name: form.full_name,
-          email: form.email,
-          phone: form.phone
+          id:        Date.now(),
+          full_name: form.full_name.trim(),
+          email:     form.email.trim(),
+          phone:     form.phone.trim(),
+          role:      'customer',
         }
         const mockToken = 'demo_token_' + Date.now()
         login(mockUser, mockToken)
@@ -152,7 +160,6 @@ export default function RegisterPage() {
                   {showPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
-              {/* Strength bar */}
               {form.password && (
                 <div className="mt-2 space-y-1">
                   <div className="flex gap-1">
@@ -165,19 +172,36 @@ export default function RegisterPage() {
               )}
             </div>
 
+            {/* Confirm Password */}
+            <div>
+              <label className="text-xs text-white/50 font-medium mb-1 block">Nhập lại mật khẩu</label>
+              <div className="relative">
+                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-primary-400/60" />
+                <input type={showPw ? 'text' : 'password'} placeholder="Nhập lại mật khẩu"
+                  value={form.confirmPassword}
+                  onChange={e => setForm(f => ({ ...f, confirmPassword: e.target.value }))}
+                  className="input-glass pl-10" required />
+              </div>
+            </div>
+
             {/* Consent (BR-13 / AC-01.4) */}
-            <label className="flex items-start gap-3 cursor-pointer group">
+            <label className="flex items-start gap-3 cursor-pointer group select-none">
+              <input
+                type="checkbox"
+                checked={form.consent}
+                onChange={e => setForm(f => ({ ...f, consent: e.target.checked }))}
+                className="sr-only"
+              />
               <div
-                onClick={() => setForm(f => ({ ...f, consent: !f.consent }))}
                 className={`mt-0.5 w-5 h-5 rounded flex items-center justify-center flex-shrink-0 transition-all duration-200 ${
-                  form.consent ? 'bg-primary-500 border-primary-500' : 'border border-white/20 hover:border-primary-400'
+                  form.consent ? 'bg-primary-500 border-primary-500' : 'border border-white/20 group-hover:border-primary-400'
                 }`}
               >
                 {form.consent && <Check className="w-3 h-3 text-white" />}
               </div>
               <span className="text-xs text-white/50 leading-relaxed">
                 Tôi đồng ý cho SAMS xử lý dữ liệu cá nhân của tôi theo{' '}
-                <span className="text-primary-400 cursor-pointer hover:text-primary-300">Chính sách bảo mật</span>.
+                <span className="text-primary-400 hover:text-primary-300">Chính sách bảo mật</span>.
                 Thời điểm đồng ý được ghi nhận tự động.
               </span>
             </label>

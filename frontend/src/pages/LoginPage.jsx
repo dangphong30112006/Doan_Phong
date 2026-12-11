@@ -1,17 +1,20 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { Mail, Lock, Eye, EyeOff, Sparkles, ArrowRight } from 'lucide-react'
+import { Link, useNavigate, useLocation } from 'react-router-dom'
+import { Mail, Lock, Eye, EyeOff, Sparkles, ArrowRight, ShieldCheck } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useAuth } from '../App'
-import api from '../services/api'
+import api, { isApiConfigured } from '../services/api'
 
 export default function LoginPage() {
   const { login } = useAuth()
-  const navigate = useNavigate()
-  const [form, setForm] = useState({ email: '', password: '' })
-  const [showPw, setShowPw] = useState(false)
+  const navigate  = useNavigate()
+  const location  = useLocation()
+  const redirectTo = location.state?.from || '/'
+
+  const [form, setForm]       = useState({ email: '', password: '' })
+  const [showPw, setShowPw]   = useState(false)
   const [loading, setLoading] = useState(false)
-  const [tilt, setTilt] = useState({ x: 0, y: 0 })
+  const [tilt, setTilt]       = useState({ x: 0, y: 0 })
 
   const handleMouseMove = (e) => {
     const rect = e.currentTarget.getBoundingClientRect()
@@ -29,23 +32,27 @@ export default function LoginPage() {
     setLoading(true)
     try {
       const res = await api.post('/auth/login', form)
-      login(res.data.user, res.data.token)
+      const userData = res.data.user
+      login(userData, res.data.token)
       toast.success('Đăng nhập thành công! 🎉')
-      navigate('/')
+      navigate(userData?.role === 'admin' && redirectTo === '/' ? '/admin' : redirectTo)
     } catch (err) {
       if (err.response?.data?.message) {
         toast.error(err.response.data.message)
       } else {
         // Fallback demo mode khi Backend API chưa kết nối
+        const isDemoAdmin = form.email.trim().toLowerCase() === 'admin@samsbeauty.vn'
         const mockUser = {
-          id: Date.now(),
-          full_name: form.email.split('@')[0],
-          email: form.email
+          id:        Date.now(),
+          full_name: isDemoAdmin ? 'Chủ Salon (Admin)' : form.email.split('@')[0],
+          email:     form.email.trim(),
+          phone:     '0900000000',
+          role:      isDemoAdmin ? 'admin' : 'customer',
         }
         const mockToken = 'demo_token_' + Date.now()
         login(mockUser, mockToken)
-        toast.success('Đăng nhập thành công! 🎉')
-        navigate('/')
+        toast.success(isDemoAdmin ? 'Đăng nhập Admin (Demo) thành công! 👑' : 'Đăng nhập thành công! 🎉')
+        navigate(isDemoAdmin && redirectTo === '/' ? '/admin' : redirectTo)
       }
     } finally {
       setLoading(false)
@@ -53,7 +60,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center pt-16 px-4">
+    <div className="min-h-screen flex items-center justify-center pt-16 px-4 py-8">
       {/* BG effects */}
       <div className="fixed top-1/4 left-1/4 w-96 h-96 rounded-full blur-3xl opacity-10 animate-pulse pointer-events-none"
         style={{ background: 'radial-gradient(circle, #ec4899, transparent)' }} />
@@ -138,6 +145,16 @@ export default function LoginPage() {
               )}
             </button>
           </form>
+
+          {!isApiConfigured && (
+            <div className="mt-5 p-3 rounded-xl bg-amber-500/10 border border-amber-400/25 text-xs text-amber-200/90 flex items-start gap-2">
+              <ShieldCheck className="w-4 h-4 text-amber-300 flex-shrink-0 mt-0.5" />
+              <span>
+                Đang ở <strong>Chế độ Demo</strong>: dùng email{' '}
+                <code className="text-amber-300">admin@samsbeauty.vn</code> (mật khẩu bất kỳ) để xem trang Quản trị 3D.
+              </span>
+            </div>
+          )}
 
           <p className="text-center text-sm text-white/40 mt-6">
             Chưa có tài khoản?{' '}
